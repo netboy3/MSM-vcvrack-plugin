@@ -40,7 +40,7 @@ struct Morpher : Module
         NUM_LIGHTS
     };
 
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	double Crossfader = 0.0f;
 	double In1 = 0.0f;
@@ -279,6 +279,7 @@ struct MorpherWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
   void appendContextMenu(Menu *menu) override {
   	Morpher *morpher = dynamic_cast<Morpher*>(module);
   	assert(morpher);
@@ -310,6 +311,7 @@ struct MorpherWidget : ModuleWidget {
     menu->addChild(construct<morphClassicMenu>(&morphClassicMenu::text, "Classic (default)", &morphClassicMenu::morpher, morpher));
     menu->addChild(construct<morphNightModeMenu>(&morphNightModeMenu::text, "Night Mode", &morphNightModeMenu::morpher, morpher));
   }
+#endif
 
 	MorpherWidget(Morpher *module);
 	void step() override;
@@ -321,13 +323,13 @@ MorpherWidget::MorpherWidget(Morpher *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Morpher.svg")));
-  panelClassic->visible = true;
+  panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Morpher-Dark.svg")));
-  panelNightMode->visible = false;
+  panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
   addChild(createWidget<MScrewB>(Vec(0, 0)));
@@ -363,13 +365,17 @@ MorpherWidget::MorpherWidget(Morpher *module) {
 };
 
 void MorpherWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
   if (module) {
   	Morpher *morpher = dynamic_cast<Morpher*>(module);
   	assert(morpher);
   	panelClassic->visible = (morpher->Theme == 0);
   	panelNightMode->visible = (morpher->Theme == 1);
   }
-
+#endif
 	ModuleWidget::step();
 }
 

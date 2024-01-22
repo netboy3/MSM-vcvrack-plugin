@@ -45,3 +45,9 @@ extern Model *modelFade;
 extern Model *modelSimpleSlider;
 extern Model *modelxseq;
 extern Model *modelBlankPanel;
+
+#ifdef USING_CARDINAL_NOT_RACK
+#define THEME_DEFAULT (settings::preferDarkPanels ? 1 : 0)
+#else
+#define THEME_DEFAULT 0
+#endif

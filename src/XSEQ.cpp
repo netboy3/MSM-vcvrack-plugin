@@ -71,7 +71,7 @@ struct xseq : Module {
 	dsp::SchmittTrigger trigger2;
 	dsp::SchmittTrigger trigger3;
 
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	xseq() {
 		config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, NUM_LIGHTS);
@@ -512,6 +512,7 @@ struct xseqWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		xseq *xs = dynamic_cast<xseq*>(module);
 		assert(xs);
@@ -520,6 +521,7 @@ struct xseqWidget : ModuleWidget {
 		menu->addChild(construct<xsClassicMenu>(&xsClassicMenu::text, "Classic (default)", &xsClassicMenu::xs, xs));
 		menu->addChild(construct<xsNightModeMenu>(&xsNightModeMenu::text, "Night Mode", &xsNightModeMenu::xs, xs));
 	}
+#endif
 
 	xseqWidget(xseq *module);
 	void step() override;
@@ -531,13 +533,13 @@ xseqWidget::xseqWidget(xseq *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/XSEQ-Expension.svg")));
-	panelClassic->visible = true;
+	panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/XSEQ-Expension-Dark.svg")));
-	panelNightMode->visible = false;
+	panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 	addChild(createWidget<MScrewA>(Vec(15, 0)));
@@ -602,13 +604,17 @@ xseqWidget::xseqWidget(xseq *module) {
 };
 
 void xseqWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		xseq *xs = dynamic_cast<xseq*>(module);
 		assert(xs);
 		panelClassic->visible = (xs->Theme == 0);
 		panelNightMode->visible = (xs->Theme == 1);
 	}
-
+#endif
 	ModuleWidget::step();
 }
 

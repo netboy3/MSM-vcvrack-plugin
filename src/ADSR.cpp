@@ -57,7 +57,7 @@ struct ADSR : Module {
 	float releaseshape = 0.0f;
 
 	// Panel Theme
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	ADSR() {
 		config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, NUM_LIGHTS);
@@ -205,6 +205,7 @@ struct ADSRWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		ADSR *adsr = dynamic_cast<ADSR*>(module);
 		assert(adsr);
@@ -218,6 +219,7 @@ struct ADSRWidget : ModuleWidget {
 		//menu->addChild(construct<LogarithmicMenu>(&LogarithmicMenu::text, "Logarithmic Mode", &LogarithmicMenu::adsr, adsr));
 		//menu->addChild(construct<LinearMenu>(&LinearMenu::text, "Linear Mode", &LinearMenu::adsr, adsr));
 	}
+#endif
 
 	ADSRWidget(ADSR *module);
 	void step() override;
@@ -231,13 +233,13 @@ ADSRWidget::ADSRWidget(ADSR *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/ADSR.svg")));
-	panelClassic->visible = true;
+	panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 	// Night Mode Theme
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/ADSR-Dark.svg")));
-	panelNightMode->visible = false;
+	panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 	addChild(createWidget<MScrewA>(Vec(15, 0)));
@@ -278,12 +280,17 @@ ADSRWidget::ADSRWidget(ADSR *module) {
 }
 
 void ADSRWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		ADSR *adsr = dynamic_cast<ADSR*>(module);
 		assert(adsr);
 		panelClassic->visible = (adsr->Theme == 0);
 		panelNightMode->visible = (adsr->Theme == 1);
 	}
+#endif
 	ModuleWidget::step();
 }
 

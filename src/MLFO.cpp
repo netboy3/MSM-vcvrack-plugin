@@ -57,7 +57,7 @@ struct LFO : Module {
 	float sample1 = 0.0;
 	float sample2 = 0.0;
 
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	LFO() {
 		config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS);
@@ -235,6 +235,7 @@ struct LFOWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		LFO *lfo = dynamic_cast<LFO*>(module);
 		assert(lfo);
@@ -243,6 +244,7 @@ struct LFOWidget : ModuleWidget {
 		menu->addChild(construct<LClassicMenu>(&LClassicMenu::text, "Classic (default)", &LClassicMenu::lfo, lfo));
 		menu->addChild(construct<LNightModeMenu>(&LNightModeMenu::text, "Night Mode", &LNightModeMenu::lfo, lfo));
 	}
+#endif
 
 	LFOWidget(LFO *module);
 	void step() override;
@@ -254,13 +256,13 @@ LFOWidget::LFOWidget(LFO *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/MLFO.svg")));
-	panelClassic->visible = true;
+	panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/MLFO-Dark.svg")));
-	panelNightMode->visible = false;
+	panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 	addChild(createWidget<MScrewB>(Vec(15, 0)));
@@ -309,13 +311,17 @@ LFOWidget::LFOWidget(LFO *module) {
 };
 
 void LFOWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		LFO *lfo = dynamic_cast<LFO*>(module);
 		assert(lfo);
 		panelClassic->visible = (lfo->Theme == 0);
 		panelNightMode->visible = (lfo->Theme == 1);
 	}
-
+#endif
 	ModuleWidget::step();
 }
 

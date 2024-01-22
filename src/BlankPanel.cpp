@@ -20,7 +20,7 @@ struct BlankPanel : Module {
 	};
 
 	// Panel Theme
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	BlankPanel() {
 		config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, NUM_LIGHTS);
@@ -68,6 +68,7 @@ struct BlankPanelWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		BlankPanel *blankpanel = dynamic_cast<BlankPanel*>(module);
 		assert(blankpanel);
@@ -77,6 +78,7 @@ struct BlankPanelWidget : ModuleWidget {
 		menu->addChild(construct<BlankClassicMenu>(&BlankClassicMenu::text, "Classic (default)", &BlankClassicMenu::blankpanel, blankpanel));
 		menu->addChild(construct<BlankNightModeMenu>(&BlankNightModeMenu::text, "Night Mode", &BlankNightModeMenu::blankpanel, blankpanel));
 	}
+#endif
 
 	BlankPanelWidget(BlankPanel *module);
 	void step() override;
@@ -88,13 +90,13 @@ BlankPanelWidget::BlankPanelWidget(BlankPanel *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/BlankPanelLight.svg")));
-	panelClassic->visible = true;
+	panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/BlankPanelDark.svg")));
-	panelNightMode->visible = false;
+	panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 	addChild(createWidget<MScrewD>(Vec(15, 0)));
@@ -105,12 +107,17 @@ BlankPanelWidget::BlankPanelWidget(BlankPanel *module) {
 };
 
 void BlankPanelWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		BlankPanel *blankpanel = dynamic_cast<BlankPanel*>(module);
 		assert(blankpanel);
 		panelClassic->visible = (blankpanel->Theme == 0);
 		panelNightMode->visible = (blankpanel->Theme == 1);
 	}
+#endif
 	ModuleWidget::step();
 }
 

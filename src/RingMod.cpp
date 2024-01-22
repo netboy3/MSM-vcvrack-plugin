@@ -32,7 +32,7 @@ struct RingMod : Module
         NUM_LIGHTS
     };
 
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
   RingMod() {
     config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, NUM_LIGHTS);
@@ -117,6 +117,7 @@ struct RingModWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
   void appendContextMenu(Menu *menu) override {
   	RingMod *ringmod = dynamic_cast<RingMod*>(module);
   	assert(ringmod);
@@ -125,6 +126,7 @@ struct RingModWidget : ModuleWidget {
   	menu->addChild(construct<RMClassicMenu>(&RMClassicMenu::text, "Classic (default)", &RMClassicMenu::ringmod, ringmod));
   	menu->addChild(construct<RMNightModeMenu>(&RMNightModeMenu::text, "Night Mode", &RMNightModeMenu::ringmod, ringmod));
   }
+#endif
 
 	RingModWidget(RingMod *module);
 	void step() override;
@@ -136,13 +138,13 @@ RingModWidget::RingModWidget(RingMod *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/RingMod.svg")));
-  panelClassic->visible = true;
+  panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/RingMod-Dark.svg")));
-  panelNightMode->visible = false;
+  panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
   addChild(createWidget<MScrewB>(Vec(0, 0)));
@@ -165,13 +167,17 @@ RingModWidget::RingModWidget(RingMod *module) {
 };
 
 void RingModWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
   if (module) {
   	RingMod *ringmod = dynamic_cast<RingMod*>(module);
   	assert(ringmod);
   	panelClassic->visible = (ringmod->Theme == 0);
   	panelNightMode->visible = (ringmod->Theme == 1);
   }
-
+#endif
 	ModuleWidget::step();
 }
 

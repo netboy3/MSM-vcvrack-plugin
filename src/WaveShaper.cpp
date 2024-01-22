@@ -37,7 +37,7 @@ struct WaveShaper : Module {
 		NUM_LIGHTS
 	};
 
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	double IN_M = 0.0f, IN_A = 0.0f, IN_B = 0.0f, IN_C = 0.0f;
 	double SHAPE_MOD1 = 0.0f, SHAPE_CV1 = 0.0f;
@@ -144,6 +144,7 @@ struct WaveShaperWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		WaveShaper *waveshaper = dynamic_cast<WaveShaper*>(module);
 		assert(waveshaper);
@@ -152,6 +153,7 @@ struct WaveShaperWidget : ModuleWidget {
 		menu->addChild(construct<WSClassicMenu>(&WSClassicMenu::text, "Classic (default)", &WSClassicMenu::waveshaper, waveshaper));
 		menu->addChild(construct<WSNightModeMenu>(&WSNightModeMenu::text, "Night Mode", &WSNightModeMenu::waveshaper, waveshaper));
 	}
+#endif
 
 	WaveShaperWidget(WaveShaper *module);
 	void step() override;
@@ -163,13 +165,13 @@ WaveShaperWidget::WaveShaperWidget(WaveShaper *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/WaveShaper.svg")));
-	panelClassic->visible = true;
+	panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/WaveShaper-Dark.svg")));
-	panelNightMode->visible = false;
+	panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 	addChild(createWidget<MScrewA>(Vec(15, 0)));
@@ -205,13 +207,17 @@ WaveShaperWidget::WaveShaperWidget(WaveShaper *module) {
 };
 
 void WaveShaperWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		WaveShaper *waveshaper = dynamic_cast<WaveShaper*>(module);
 		assert(waveshaper);
 		panelClassic->visible = (waveshaper->Theme == 0);
 		panelNightMode->visible = (waveshaper->Theme == 1);
 	}
-
+#endif
 	ModuleWidget::step();
 }
 

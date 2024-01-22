@@ -33,7 +33,7 @@ struct Fade : Module {
         NUM_LIGHTS
 	};
 
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	Fade() {
 		config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, NUM_LIGHTS);
@@ -125,6 +125,7 @@ struct FadeWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		Fade *fade = dynamic_cast<Fade*>(module);
 		assert(fade);
@@ -134,6 +135,7 @@ struct FadeWidget : ModuleWidget {
 		menu->addChild(construct<FadeClassicMenu>(&FadeClassicMenu::text, "Classic (default)", &FadeClassicMenu::fade, fade));
 		menu->addChild(construct<FadekNightModeMenu>(&FadekNightModeMenu::text, "Night Mode", &FadekNightModeMenu::fade, fade));
 	}
+#endif
 
 	FadeWidget(Fade *module);
 	void step() override;
@@ -145,13 +147,13 @@ FadeWidget::FadeWidget(Fade *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Fade.svg")));
-	panelClassic->visible = true;
+	panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Fade-Dark.svg")));
-	panelNightMode->visible = false;
+	panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 	addChild(createWidget<MScrewB>(Vec(15, 0)));
@@ -181,12 +183,17 @@ FadeWidget::FadeWidget(Fade *module) {
 };
 
 void FadeWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		Fade *fade = dynamic_cast<Fade*>(module);
 		assert(fade);
 		panelClassic->visible = (fade->Theme == 0);
 		panelNightMode->visible = (fade->Theme == 1);
 	}
+#endif
 	ModuleWidget::step();
 }
 

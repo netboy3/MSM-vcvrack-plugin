@@ -65,7 +65,7 @@ struct Bitcrusher : Module {
 	};
 
 	// Panel Theme
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	float out = 0.0f ? 0.0f : 0.0f;
 
@@ -141,6 +141,7 @@ struct BitcrusherWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		Bitcrusher *bitcrusher = dynamic_cast<Bitcrusher*>(module);
 		assert(bitcrusher);
@@ -150,6 +151,7 @@ struct BitcrusherWidget : ModuleWidget {
 		menu->addChild(construct<BitCClassicMenu>(&BitCClassicMenu::text, "Classic (default)", &BitCClassicMenu::bitcrusher, bitcrusher));
 		menu->addChild(construct<BitCNightModeMenu>(&BitCNightModeMenu::text, "Night Mode", &BitCNightModeMenu::bitcrusher, bitcrusher));
 	}
+#endif
 
 	BitcrusherWidget(Bitcrusher *module);
 	void step() override;
@@ -161,13 +163,13 @@ BitcrusherWidget::BitcrusherWidget(Bitcrusher *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Bitcrusher.svg")));
-	panelClassic->visible = true;
+	panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Bitcrusher-Dark.svg")));
-	panelNightMode->visible = false;
+	panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 	addChild(createWidget<MScrewD>(Vec(0, 0)));
@@ -187,12 +189,17 @@ BitcrusherWidget::BitcrusherWidget(Bitcrusher *module) {
 };
 
 void BitcrusherWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		Bitcrusher *bitcrusher = dynamic_cast<Bitcrusher*>(module);
 		assert(bitcrusher);
 		panelClassic->visible = (bitcrusher->Theme == 0);
 		panelNightMode->visible = (bitcrusher->Theme == 1);
 	}
+#endif
 	ModuleWidget::step();
 }
 

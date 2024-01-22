@@ -43,7 +43,7 @@ struct Mult : Module
 
 		};
 
-		int Theme = 0;
+		int Theme = THEME_DEFAULT;
 
 		Mult() {
 			config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS);
@@ -179,6 +179,7 @@ struct MultWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		Mult *mult = dynamic_cast<Mult*>(module);
 		assert(mult);
@@ -188,6 +189,7 @@ struct MultWidget : ModuleWidget {
 		menu->addChild(construct<MultClassicMenu>(&MultClassicMenu::text, "Classic (default)", &MultClassicMenu::mult, mult));
 		menu->addChild(construct<MultNightModeMenu>(&MultNightModeMenu::text, "Night Mode", &MultNightModeMenu::mult, mult));
 	}
+#endif
 
 	MultWidget(Mult *module);
 	void step() override;
@@ -199,13 +201,13 @@ MultWidget::MultWidget(Mult *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Mult.svg")));
-	panelClassic->visible = true;
+	panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Mult-Dark.svg")));
-	panelNightMode->visible = false;
+	panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
   addChild(createWidget<MScrewA>(Vec(15, 0)));
@@ -247,13 +249,17 @@ MultWidget::MultWidget(Mult *module) {
 };
 
 void MultWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		Mult *mult = dynamic_cast<Mult*>(module);
 		assert(mult);
 		panelClassic->visible = (mult->Theme == 0);
 		panelNightMode->visible = (mult->Theme == 1);
 	}
-
+#endif
 	ModuleWidget::step();
 }
 

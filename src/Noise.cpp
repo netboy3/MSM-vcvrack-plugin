@@ -28,7 +28,7 @@ struct Noise : Module {
 	};
 
 	// Panel Theme
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	VRand *VR = new VRand();
 
@@ -48,6 +48,10 @@ struct Noise : Module {
 		configInput(CV_INPUT, "Noise Amplitude Control Voltage");
 		configOutput(WNOISE_OUTPUT, "Noise");
 		configOutput(CNOISE_OUTPUT, "Colored Noise");
+	}
+
+	~Noise() override {
+		delete VR;
 	}
 
 	void process(const ProcessArgs& args) override;
@@ -159,6 +163,7 @@ struct NoiseWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu* menu) override {
 		Noise *noise = dynamic_cast<Noise*>(module);
 		assert(noise);
@@ -167,6 +172,7 @@ struct NoiseWidget : ModuleWidget {
 		menu->addChild(construct<NClassicMenu>(&NClassicMenu::text, "Classic (default)", &NClassicMenu::noise, noise));
 		menu->addChild(construct<NNightModeMenu>(&NNightModeMenu::text, "Night Mode", &NNightModeMenu::noise, noise));
 	}
+#endif
 
 	NoiseWidget(Noise *module);
 	void step() override;
@@ -180,13 +186,13 @@ NoiseWidget::NoiseWidget(Noise *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Noise.svg")));
-	panelClassic->visible = true;
+	panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Noise-Dark.svg")));
-	panelNightMode->visible = false;
+	panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 	addChild(createWidget<MScrewD>(Vec(0, 0)));
@@ -208,13 +214,17 @@ NoiseWidget::NoiseWidget(Noise *module) {
 };
 
 void NoiseWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		Noise *noise = dynamic_cast<Noise*>(module);
 		assert(noise);
 		panelClassic->visible = (noise->Theme == 0);
 		panelNightMode->visible = (noise->Theme == 1);
 	}
-
+#endif
 	ModuleWidget::step();
 }
 

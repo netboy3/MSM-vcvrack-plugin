@@ -43,7 +43,7 @@ struct ExperimentalVCO : Module {
 	int Oct = 0;
 
 	// Panel Theme
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	ExperimentalVCO() {
 		config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS);
@@ -202,6 +202,7 @@ struct ExperimentalVCOWidget : ModuleWidget {
 	MSMPanel *pOmriBack;
 	SvgPanel *pOmriFront;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		ExperimentalVCO *experimentalvco = dynamic_cast<ExperimentalVCO*>(module);
 		assert(experimentalvco);
@@ -212,6 +213,7 @@ struct ExperimentalVCOWidget : ModuleWidget {
 		menu->addChild(construct<ExperimentalVCOEspenMenu>(&ExperimentalVCOEspenMenu::text, "Espen's Treasure | Jedi", &ExperimentalVCOEspenMenu::experimentalvco, experimentalvco));
 		menu->addChild(construct<ExperimentalVCOOmriMenu>(&ExperimentalVCOOmriMenu::text, "Omri's Treasure | Mushroom", &ExperimentalVCOOmriMenu::experimentalvco, experimentalvco));
 	}
+#endif
 
 	ExperimentalVCOWidget(ExperimentalVCO *module);
 	void step() override;
@@ -224,13 +226,13 @@ ExperimentalVCOWidget::ExperimentalVCOWidget(ExperimentalVCO *module) {
 	pClassic = new SvgPanel();
 	pClassic->box.size = box.size;
 	pClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/MSVCO.svg")));
-	pClassic->visible = true;
+	pClassic->visible = !THEME_DEFAULT;
 	addChild(pClassic);
 
 	pNightMode = new SvgPanel();
 	pNightMode->box.size = box.size;
 	pNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/MSVCO-Dark.svg")));
-	pNightMode->visible = false;
+	pNightMode->visible = !!THEME_DEFAULT;
 	addChild(pNightMode);
 
 	pEspenBack = new MSMLightPanel();
@@ -297,19 +299,22 @@ ExperimentalVCOWidget::ExperimentalVCOWidget(ExperimentalVCO *module) {
 };
 
 void ExperimentalVCOWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	pClassic->visible = !settings::preferDarkPanels;
+	pNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		ExperimentalVCO *experimentalvco = dynamic_cast<ExperimentalVCO*>(module);
 		assert(experimentalvco);
 		pClassic->visible = (experimentalvco->Theme == 0);
 		pNightMode->visible = (experimentalvco->Theme == 1);
-
 		pEspenBack->visible = (experimentalvco->Theme == 2);
 		pEspenFront->visible = (experimentalvco->Theme == 2);
 
 		pOmriBack->visible = (experimentalvco->Theme == 3);
 		pOmriFront->visible = (experimentalvco->Theme == 3);
 	}
-
+#endif
 	ModuleWidget::step();
 }
 

@@ -88,7 +88,7 @@ struct CrazyMult : Module {
 		NUM_OUTPUTS
 	};
 
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 	int Type = 0;
 
 	//One op;
@@ -327,6 +327,7 @@ struct CrazyMultWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		CrazyMult *crazymult = dynamic_cast<CrazyMult*>(module);
 		assert(crazymult);
@@ -338,6 +339,7 @@ struct CrazyMultWidget : ModuleWidget {
 		menu->addChild(construct<TypeMenuPlus>(&TypeMenuPlus::text, "Positive", &TypeMenuPlus::crazymult, crazymult));
 		menu->addChild(construct<TypeMenuMinus>(&TypeMenuMinus::text, "Negative", &TypeMenuMinus::crazymult, crazymult));
 	}
+#endif
 
 	CrazyMultWidget(CrazyMult *module);
 	void step() override;
@@ -349,13 +351,13 @@ CrazyMultWidget::CrazyMultWidget(CrazyMult *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/CrazyMult.svg")));
-	panelClassic->visible = true;
+	panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/CrazyMult-Dark.svg")));
-	panelNightMode->visible = false;
+	panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 	int space = 25;
@@ -422,13 +424,17 @@ CrazyMultWidget::CrazyMultWidget(CrazyMult *module) {
 };
 
 void CrazyMultWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		CrazyMult *crazymult = dynamic_cast<CrazyMult*>(module);
 		assert(crazymult);
 		panelClassic->visible = (crazymult->Theme == 0);
 		panelNightMode->visible = (crazymult->Theme == 1);
 	}
-
+#endif
 	ModuleWidget::step();
 }
 

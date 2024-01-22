@@ -21,7 +21,7 @@ struct SimpleSlider : Module {
 		NUM_OUTPUTS
 	};
 
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	SimpleSlider() {
 		config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS);
@@ -96,6 +96,7 @@ struct SimpleSliderWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		SimpleSlider *simpleslider = dynamic_cast<SimpleSlider*>(module);
 		assert(simpleslider);
@@ -104,6 +105,7 @@ struct SimpleSliderWidget : ModuleWidget {
 		menu->addChild(construct<SimpleClassicMenu>(&SimpleClassicMenu::text, "Classic (default)", &SimpleClassicMenu::simpleslider, simpleslider));
 		menu->addChild(construct<SimpleNightModeMenu>(&SimpleNightModeMenu::text, "Night Mode", &SimpleNightModeMenu::simpleslider, simpleslider));
 	}
+#endif
 
 	SimpleSliderWidget(SimpleSlider *module);
 	void step() override;
@@ -115,13 +117,13 @@ SimpleSliderWidget::SimpleSliderWidget(SimpleSlider *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/SimpleSlider.svg")));
-	panelClassic->visible = true;
+	panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/SimpleSlider-Dark.svg")));
-	panelNightMode->visible = false;
+	panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 
@@ -143,13 +145,17 @@ SimpleSliderWidget::SimpleSliderWidget(SimpleSlider *module) {
 };
 
 void SimpleSliderWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		SimpleSlider *simpleslider = dynamic_cast<SimpleSlider*>(module);
 		assert(simpleslider);
 		panelClassic->visible = (simpleslider->Theme == 0);
 		panelNightMode->visible = (simpleslider->Theme == 1);
 	}
-
+#endif
 	ModuleWidget::step();
 }
 

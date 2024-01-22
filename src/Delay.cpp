@@ -129,7 +129,7 @@ struct Delay : Module {
 	dsp::RCFilter lowpassFilterB;
 	dsp::RCFilter highpassFilterB;
 
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 	int DISPLAYA = 0;
 	int DISPLAYB = 0;
 	/////////////////////////////////////
@@ -552,7 +552,7 @@ struct DisplayWidget : TransparentWidget {
 		nvgStrokeColor(args.vg, borderColor);
 		nvgStroke(args.vg);
 		// text
-		std::shared_ptr<Font> font = APP->window->loadFont(asset::plugin(pluginInstance, "res/Fonts/Crysta.ttf"));
+		std::shared_ptr<Font> font = APP->window->loadFont(asset::plugin(pluginInstance, "res/Fonts/Segment7Standard.ttf"));
 		if (font) {
 			nvgFontSize(args.vg, 16);
 			nvgFontFaceId(args.vg, font->handle);
@@ -605,7 +605,7 @@ struct TRatioADisplay : TransparentWidget {
   		nvgStroke(vg);
 
 		// Text
-		std::shared_ptr<Font> font = APP->window->loadFont(asset::plugin(pluginInstance, "res/Fonts/Crysta.ttf"));;
+		std::shared_ptr<Font> font = APP->window->loadFont(asset::plugin(pluginInstance, "res/Fonts/Segment7Standard.ttf"));;
 		if (font) {
 			nvgFontSize(vg, 16);
 			nvgFontFaceId(vg, font->handle);
@@ -651,7 +651,7 @@ struct TRatioBDisplay : TransparentWidget {
   		nvgStrokeColor(vg, borderColor);
   		nvgStroke(vg);
 
-		std::shared_ptr<Font> font = APP->window->loadFont(asset::plugin(pluginInstance, "res/Fonts/Crysta.ttf"));
+		std::shared_ptr<Font> font = APP->window->loadFont(asset::plugin(pluginInstance, "res/Fonts/Segment7Standard.ttf"));
 		if (font) {
 			nvgFontSize(vg, 16);
 			nvgFontFaceId(vg, font->handle);
@@ -707,6 +707,7 @@ struct DelayWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
   void appendContextMenu(Menu *menu) override {
   	Delay *delay = dynamic_cast<Delay*>(module);
   	assert(delay);
@@ -715,6 +716,7 @@ struct DelayWidget : ModuleWidget {
   	menu->addChild(construct<BPClassicMenu>(&BPClassicMenu::text, "Classic (default)", &BPClassicMenu::delay, delay));
   	menu->addChild(construct<BPNightModeMenu>(&BPNightModeMenu::text, "Night Mode", &BPNightModeMenu::delay, delay));
   }
+#endif
 
 	DelayWidget(Delay *module);
 	void step() override;
@@ -726,13 +728,13 @@ DelayWidget::DelayWidget(Delay *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Delay.svg")));
-  panelClassic->visible = true;
+  panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Delay-Dark.svg")));
-  panelNightMode->visible = false;
+  panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 	{
@@ -824,19 +826,24 @@ DelayWidget::DelayWidget(Delay *module) {
 };
 
 void DelayWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+  panelClassic->visible = !settings::preferDarkPanels;
+  panelNightMode->visible = settings::preferDarkPanels;
+  if (Delay *delay = dynamic_cast<Delay*>(module)) {
+#else
   if (module) {
   	Delay *delay = dynamic_cast<Delay*>(module);
   	assert(delay);
   	// Panel Theme
   	panelClassic->visible = (delay->Theme == 0);
   	panelNightMode->visible = (delay->Theme == 1);
+#endif
   	// Display
   	displayA->visible = (delay->DISPLAYA == 0);
   	TRdisplayA->visible = (delay->DISPLAYA == 1);
   	displayB->visible = (delay->DISPLAYB == 0);
   	TRdisplayB->visible = (delay->DISPLAYB == 1);
   }
-
 	ModuleWidget::step();
 }
 

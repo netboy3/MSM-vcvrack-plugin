@@ -424,7 +424,7 @@ struct VCO : Module {
 	OSiXFold folder;
 
 	// Panel Theme
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	bool LFOMODE1 = 1;
 	bool LFOMODE2 = 1;
@@ -687,6 +687,7 @@ struct VCOWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		VCO *vco = dynamic_cast<VCO*>(module);
 		assert(vco);
@@ -695,6 +696,7 @@ struct VCOWidget : ModuleWidget {
 		menu->addChild(construct<VCOClassicMenu>(&VCOClassicMenu::text, "Classic (default)", &VCOClassicMenu::vco, vco));
 		menu->addChild(construct<VCONightModeMenu>(&VCONightModeMenu::text, "Night Mode", &VCONightModeMenu::vco, vco));
 	}
+#endif
 
 	VCOWidget(VCO *module);
 	void step() override;
@@ -708,13 +710,13 @@ VCOWidget::VCOWidget(VCO *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/VCO.svg")));
-	panelClassic->visible = true;
+	panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 	// Night Mode Theme
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/VCO-Dark.svg")));
-	panelNightMode->visible = false;
+	panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 	addChild(createWidget<MScrewA>(Vec(15, 0)));
@@ -777,6 +779,10 @@ VCOWidget::VCOWidget(VCO *module) {
 };
 
 void VCOWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		VCO *vco = dynamic_cast<VCO*>(module);
 		assert(vco);
@@ -784,7 +790,7 @@ void VCOWidget::step() {
 		panelClassic->visible = (vco->Theme == 0);
 		panelNightMode->visible = (vco->Theme == 1);
 	}
-
+#endif
 	ModuleWidget::step();
 }
 
@@ -827,7 +833,7 @@ struct BVCO : Module {
 	Boscillator<2, 4> oscillator;
 
 	// Panel Theme
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	bool LFOMOD = 1;
 
@@ -951,6 +957,7 @@ struct BVCOWidget : ModuleWidget {
 	SvgPanel *pClassic;
 	SvgPanel *pNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
 	void appendContextMenu(Menu *menu) override {
 		BVCO *bvco = dynamic_cast<BVCO*>(module);
 		assert(bvco);
@@ -959,6 +966,7 @@ struct BVCOWidget : ModuleWidget {
 		menu->addChild(construct<BVCOClassicMenu>(&BVCOClassicMenu::text, "Classic (default)", &BVCOClassicMenu::bvco, bvco));
 		menu->addChild(construct<BVCONightModeMenu>(&BVCONightModeMenu::text, "Night Mode", &BVCONightModeMenu::bvco, bvco));
 	}
+#endif
 
 	BVCOWidget(BVCO *module);
 	void step() override;
@@ -971,13 +979,13 @@ BVCOWidget::BVCOWidget(BVCO *module) {
 	pClassic = new SvgPanel();
 	pClassic->box.size = box.size;
 	pClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/BVCO.svg")));
-	pClassic->visible = true;
+	pClassic->visible = !THEME_DEFAULT;
 	addChild(pClassic);
 
 	pNightMode = new SvgPanel();
 	pNightMode->box.size = box.size;
 	pNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/BVCO-Dark.svg")));
-	pNightMode->visible = false;
+	pNightMode->visible = !!THEME_DEFAULT;
 	addChild(pNightMode);
 
 	addChild(createWidget<MScrewA>(Vec(15, 0)));
@@ -1012,13 +1020,17 @@ BVCOWidget::BVCOWidget(BVCO *module) {
 };
 
 void BVCOWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	pClassic->visible = !settings::preferDarkPanels;
+	pNightMode->visible = settings::preferDarkPanels;
+#else
 	if (module) {
 		BVCO *bvco = dynamic_cast<BVCO*>(module);
 		assert(bvco);
 		pClassic->visible = (bvco->Theme == 0);
 		pNightMode->visible = (bvco->Theme == 1);
 	}
-
+#endif
 	ModuleWidget::step();
 }
 

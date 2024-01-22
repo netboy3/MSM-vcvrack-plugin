@@ -487,7 +487,7 @@ struct PhaserModule : Module {
 		NUM_OUTPUTS
 	};
 
-	int Theme = 0;
+	int Theme = THEME_DEFAULT;
 
 	float rate = 0.0f;
 	float feedback = 0.0f;
@@ -602,6 +602,7 @@ struct PhaserModuleWidget : ModuleWidget {
 	SvgPanel *panelClassic;
 	SvgPanel *panelNightMode;
 
+#ifndef USING_CARDINAL_NOT_RACK
   void appendContextMenu(Menu* menu) override {
   	PhaserModule *phasermodule = dynamic_cast<PhaserModule*>(module);
   	assert(phasermodule);
@@ -610,6 +611,7 @@ struct PhaserModuleWidget : ModuleWidget {
   	menu->addChild(construct<PhaserClassicMenu>(&PhaserClassicMenu::text, "Classic (default)", &PhaserClassicMenu::phasermodule, phasermodule));
   	menu->addChild(construct<PhaserNightModeMenu>(&PhaserNightModeMenu::text, "Night Mode", &PhaserNightModeMenu::phasermodule, phasermodule));
   }
+#endif
 
 	PhaserModuleWidget(PhaserModule *module);
 	void step() override;
@@ -621,13 +623,13 @@ PhaserModuleWidget::PhaserModuleWidget(PhaserModule *module) {
 	panelClassic = new SvgPanel();
 	panelClassic->box.size = box.size;
 	panelClassic->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Phaser.svg")));
-  panelClassic->visible = true;
+  panelClassic->visible = !THEME_DEFAULT;
 	addChild(panelClassic);
 
 	panelNightMode = new SvgPanel();
 	panelNightMode->box.size = box.size;
 	panelNightMode->setBackground(APP->window->loadSvg(asset::plugin(pluginInstance, "res/Panels/Phaser-Dark.svg")));
-  panelNightMode->visible = false;
+  panelNightMode->visible = !!THEME_DEFAULT;
 	addChild(panelNightMode);
 
 	addChild(createWidget<MScrewA>(Vec(0, 0)));
@@ -659,13 +661,17 @@ PhaserModuleWidget::PhaserModuleWidget(PhaserModule *module) {
 };
 
 void PhaserModuleWidget::step() {
+#ifdef USING_CARDINAL_NOT_RACK
+	panelClassic->visible = !settings::preferDarkPanels;
+	panelNightMode->visible = settings::preferDarkPanels;
+#else
   if (module) {
   	PhaserModule *phasermodule = dynamic_cast<PhaserModule*>(module);
   	assert(phasermodule);
   	panelClassic->visible = (phasermodule->Theme == 0);
   	panelNightMode->visible = (phasermodule->Theme == 1);
   }
-
+#endif
 	ModuleWidget::step();
 }
 
